@@ -216,54 +216,55 @@ jobs:
           path: dist/release/*
           if-no-files-found: error
 
-      # 保留另一代（v4/v5）已发布的 Pages 刷机资产，使烧板助手同时保持 V5 / V4 / V3 全部可用。
-      - name: Preserve opposite generation assets on Pages site
-        if: steps.profile.outputs.profile == 'v5' || steps.profile.outputs.profile == 'v4'
+      # 保留另外两代（v3/v4/v5 中非本次构建的板代）已发布的 Pages 刷机资产，
+      # 使烧板助手始终保持 V5 / V4 / V3 全部可用，且不继承旧仓库的陈旧二进制。
+      - name: Preserve other generations on Pages site
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           CUR="${{ steps.profile.outputs.profile }}"
-          if [ "$CUR" = "v5" ]; then
-            OTHER="v4"
-            PREFIX="v4."
-          else
-            OTHER="v5"
-            PREFIX="v5."
-          fi
-          TAG=$(gh release list --limit 30 --json tagName --jq "[.[] | select(.tagName | startswith(\"${PREFIX}\"))][0].tagName // empty" 2>/dev/null || true)
-          if [ -z "$TAG" ]; then
-            echo "::notice::尚无已发布的 ${OTHER} Release，暂不回填 ${OTHER} Pages 资产。"
-            exit 0
-          fi
-          echo "回填已发布 ${OTHER} Release (${TAG}) 资产到 dist/site..."
-          TMP_OTHER="${RUNNER_TEMP}/other-${OTHER}"
-          mkdir -p "$TMP_OTHER" "dist/site/firmware/esp32p4/${OTHER}/latest"
-          gh release download "$TAG" --dir "$TMP_OTHER" \
-            --pattern "manifest-esp32p4-${OTHER}.json" \
-            --pattern "pilot-kit-box-esp32p4-${OTHER}-*-factory.bin" \
-            --pattern "pilot-kit-box-rp2040-*.uf2" || true
-          if [ -f "${TMP_OTHER}/manifest-esp32p4-${OTHER}.json" ]; then
-            cp "${TMP_OTHER}/manifest-esp32p4-${OTHER}.json" "dist/site/firmware/esp32p4/${OTHER}/latest/"
-          fi
-          for f in "${TMP_OTHER}"/pilot-kit-box-esp32p4-${OTHER}-*-factory.bin; do
-            [ -f "$f" ] && cp "$f" "dist/site/firmware/esp32p4/${OTHER}/latest/"
+          for OTHER in v3 v4 v5; do
+            [ "$OTHER" = "$CUR" ] && continue
+            case "$OTHER" in
+              v3) PREFIX="v0.9." ;;
+              v4) PREFIX="v4." ;;
+              v5) PREFIX="v5." ;;
+            esac
+            TAG=$(gh release list --limit 40 --json tagName --jq "[.[] | select(.tagName | startswith(\"${PREFIX}\"))][0].tagName // empty" 2>/dev/null || true)
+            if [ -z "$TAG" ]; then
+              echo "::notice::尚无已发布的 ${OTHER} Release，暂不回填 ${OTHER} Pages 资产。"
+              continue
+            fi
+            echo "回填已发布 ${OTHER} Release (${TAG}) 资产到 dist/site..."
+            TMP_OTHER="${RUNNER_TEMP}/other-${OTHER}"
+            rm -rf "$TMP_OTHER"
+            mkdir -p "$TMP_OTHER" "dist/site/firmware/esp32p4/${OTHER}/latest"
+            gh release download "$TAG" --dir "$TMP_OTHER" \
+              --pattern "manifest-esp32p4-${OTHER}.json" \
+              --pattern "pilot-kit-box-esp32p4-${OTHER}-*-factory.bin" \
+              --pattern "pilot-kit-box-rp2040-*.uf2" || true
+            if [ -f "${TMP_OTHER}/manifest-esp32p4-${OTHER}.json" ]; then
+              cp "${TMP_OTHER}/manifest-esp32p4-${OTHER}.json" "dist/site/firmware/esp32p4/${OTHER}/latest/"
+            fi
+            for f in "${TMP_OTHER}"/pilot-kit-box-esp32p4-${OTHER}-*-factory.bin; do
+              [ -f "$f" ] && cp "$f" "dist/site/firmware/esp32p4/${OTHER}/latest/"
+            done
+            if [ "$OTHER" = "v5" ]; then
+              mkdir -p dist/site/firmware/rp2040/v5/latest
+              for f in "${TMP_OTHER}"/pilot-kit-box-rp2040-v5-*.uf2; do
+                [ -f "$f" ] && cp "$f" dist/site/firmware/rp2040/v5/latest/adsb1090.uf2
+              done
+            elif [ "$OTHER" = "v4" ]; then
+              mkdir -p dist/site/firmware/rp2040/latest
+              for f in "${TMP_OTHER}"/pilot-kit-box-rp2040-*.uf2; do
+                [ -f "$f" ] && cp "$f" dist/site/firmware/rp2040/latest/adsb1090.uf2
+              done
+            fi
           done
-          if [ "$OTHER" = "v5" ]; then
-            mkdir -p dist/site/firmware/rp2040/v5/latest
-            for f in "${TMP_OTHER}"/pilot-kit-box-rp2040-v5-*.uf2; do
-              [ -f "$f" ] && cp "$f" dist/site/firmware/rp2040/v5/latest/adsb1090.uf2
-            done
-          else
-            mkdir -p dist/site/firmware/rp2040/latest
-            for f in "${TMP_OTHER}"/pilot-kit-box-rp2040-*.uf2; do
-              [ -f "$f" ] && cp "$f" dist/site/firmware/rp2040/latest/adsb1090.uf2
-            done
-          fi
 
-      # v5 与 v4 构建均上传烧板助手站点产物（v3 应急维护只出 Release，不覆盖站点）。
+      # v5 / v4 / v3 构建均上传烧板助手站点产物（由上一步合并其他两代最新已发布资产，永不互相冲掉）。
       - name: Upload Pages site artifact
-        if: steps.profile.outputs.profile == 'v5' || steps.profile.outputs.profile == 'v4'
         uses: actions/upload-artifact@v4
         with:
           name: pilot-kit-box-esp32p4-pages-site

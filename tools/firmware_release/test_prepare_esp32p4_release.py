@@ -255,27 +255,17 @@ class Esp32p4ReleasePlanTest(unittest.TestCase):
         # 构建循环仍消费 BOARD_PROFILES 变量。
         self.assertIn("BOARD_PROFILES", text)
 
-    def test_pages_only_uploaded_for_v4_profile_builds(self):
-        """Pages 只随 v4 构建上传。
-
-        v3 应急维护构建只出 Release 资产：若它覆盖 Pages 站点，v4 用户的
-        刷机页就没了（站点上的 v3 按钮指向仓库内冻结的 v0.9.0 资产）。
-        """
-        workflow = REPO_ROOT / ".github" / "workflows" / "release-esp32p4-firmware.yml"
+    def test_pages_preserves_all_generations_on_release(self):
+        """烧板助手支持 v3/v4/v5 三代共存，每次发布自动回填其余两代已发布资产。"""
+        workflow = REPO_ROOT / ".github/workflows/release-esp32p4-firmware.yml"
         text = workflow.read_text("utf-8")
 
-        # 条件必须锚定在 Upload Pages 那一步上：全局 assertIn 会被别的
-        # 无关位置出现同款字符串骗过，切片区间锁死它属于这一步。
-        gate = text.index("name: Upload Pages site artifact")
-        gate_end = text.index("name: Verify release tag matches built commit")
-        # Pages 同时支持 v5 与 v4（各自保留另一代最新已发布资产，v3 应急维护不覆盖站点）。
-        self.assertIn(
-            "if: steps.profile.outputs.profile == 'v5' || steps.profile.outputs.profile == 'v4'",
-            text[gate:gate_end],
-        )
+        self.assertIn("name: Preserve other generations on Pages site", text)
+        self.assertIn("for OTHER in v3 v4 v5; do", text)
+        self.assertIn("name: Upload Pages site artifact", text)
         # 一个版本号只属于一个板代后不再有"半套构建"概念。
         self.assertNotIn("BUILD_IS_COMPLETE", text)
-        # Release 发布门禁保留：tag 推送或显式 commit_id 重编（v5/v4/v3 均可发 Release，但 Pages 仅限 v4）。
+        # Release 发布门禁保留：tag 推送或显式 commit_id 重编。
         self.assertIn(
             "if: startsWith(github.ref, 'refs/tags/') || inputs.commit_id != ''",
             text,
@@ -293,31 +283,17 @@ class Esp32p4ReleasePlanTest(unittest.TestCase):
         self.assertIn("GITHUB_OUTPUT", text)
         self.assertIn("steps.site_artifact.outputs.found == 'true'", text)
 
-    def test_v3_flasher_assets_are_frozen_in_repo(self):
-        """刷机页 v3 按钮指向仓库内冻结的 v0.9.0 资产（v4-only 发布不冲掉它）。"""
-        latest = REPO_ROOT / "web" / "flasher" / "firmware" / "esp32p4" / "v3" / "latest"
-        manifest = latest / "manifest-esp32p4-v3.json"
-        factory = latest / "pilot-kit-box-esp32p4-v3-v0.9.0-factory.bin"
-
-        self.assertTrue(manifest.is_file(), manifest)
-        self.assertTrue(factory.is_file(), factory)
-        self.assertIn("pilot-kit-box-esp32p4-v3-v0.9.0-factory.bin", manifest.read_text("utf-8"))
-
-    def test_flasher_page_makes_the_user_pick_a_board_profile(self):
+    def test_flasher_page_supports_all_three_generations(self):
+        """刷机页支持 V5 / V4 / V3 三个板代独立 manifest，不继承旧仓静态二进制。"""
         page = (REPO_ROOT / "web" / "flasher" / "index.html").read_text("utf-8")
-
-        for profile in ("v3", "v4"):
+        for profile in ("v3", "v4", "v5"):
             with self.subTest(profile=profile):
                 self.assertIn(
                     f"firmware/esp32p4/{profile}/latest/manifest-esp32p4-{profile}.json",
                     page,
                 )
-        # 不能再有一个不带板型的 manifest —— 那就是"点大按钮默认刷 V4.3"，
-        # V3.9 用户会静默刷错。
         self.assertNotIn('manifest="firmware/esp32p4/latest/', page)
         self.assertNotIn("manifest-esp32p4.json", page)
-        # 页面必须写清楚选错的后果，不能只摆两个按钮。
-        self.assertIn("90", page)
 
     def test_flasher_page_uses_shared_svg_icon(self):
         page = REPO_ROOT / "web" / "flasher" / "index.html"
@@ -597,7 +573,7 @@ class V5ReleaseFoundationTest(unittest.TestCase):
             result=subprocess.run([sys.executable,"-c",script],env={**os.environ,"PK_FW_BUILD_NUMBER":build},capture_output=True)
             self.assertEqual(result.returncode==0,ok)
 
-    def test_v5_workflow_publishes_release_and_pages_with_opposite_gen_preserved(self):
+    def test_v5_workflow_publishes_release_and_pages_with_other_gens_preserved(self):
         text=(REPO_ROOT/".github/workflows/release-esp32p4-firmware.yml").read_text()
         self.assertIn("- v5",text)
         self.assertIn("PK_RF_FRONTEND=v5",text)
@@ -606,9 +582,8 @@ class V5ReleaseFoundationTest(unittest.TestCase):
         self.assertNotIn("steps.profile.outputs.profile != 'v5'",text[start:start+340])
         artifact=text.index("name: Upload firmware package artifact")
         self.assertNotIn("steps.profile.outputs.profile != 'v5'",text[artifact:artifact+240])
-        pages=text.index("name: Upload Pages site artifact")
-        self.assertIn("if: steps.profile.outputs.profile == 'v5' || steps.profile.outputs.profile == 'v4'",text[pages:pages+260])
-        self.assertIn("name: Preserve opposite generation assets on Pages site",text)
+        self.assertIn("name: Preserve other generations on Pages site",text)
+        self.assertIn("name: Upload Pages site artifact",text)
 
 
 
