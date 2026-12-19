@@ -542,14 +542,19 @@ class V5ReleaseFoundationTest(unittest.TestCase):
             (build/"adsb1090.bin").write_bytes(raw.replace(b"FRONTEND=v5",b"FRONTEND=v4"));write_uf2((build/"adsb1090.bin").read_bytes())
             with self.assertRaises(ValueError):release.stage_v5_rp_release(build,root/"bad-dist","v5.0.0")
 
-    def test_workflow_native_version_injection_changes_sdkconfig(self):
+    def test_workflow_native_version_injection_and_zero_single_quotes_in_ci_action(self):
         text=(REPO_ROOT/".github/workflows/release-esp32p4-firmware.yml").read_text()
-        line=next(x.strip() for x in text.splitlines() if x.strip().startswith("python -c 'import pathlib,re,sys;"))
-        script=shlex.split(line)[2]
+        self.assertIn("--patch-v5-sdkconfig",text)
+        # espressif/esp-idf-ci-action@v1 wraps `command:` inside `bash -c '...'`,
+        # so ANY single quote inside `command:` breaks shell parsing on GitHub Actions.
+        cmd_start=text.index("uses: espressif/esp-idf-ci-action@v1")
+        cmd_block=text[cmd_start:text.index("name: Take ownership of release dist")]
+        self.assertNotIn("'",cmd_block)
         with tempfile.TemporaryDirectory() as tmp:
             config=Path(tmp)/"sdkconfig"
             config.write_text('CONFIG_PK_BOARD_PROFILE_V5=y\nCONFIG_PK_FW_BUILD_NUMBER=0\nCONFIG_APP_PROJECT_VER="old"\n# CONFIG_APP_PROJECT_VER_FROM_CONFIG is not set\n')
-            subprocess.run([sys.executable,"-c",script,str(config),"v5.1.2","17"],check=True,capture_output=True)
+            subprocess.run([sys.executable,str(REPO_ROOT/"tools/firmware_release/prepare_esp32p4_release.py"),
+                            "--patch-v5-sdkconfig",str(config),"v5.1.2","17"],check=True,capture_output=True)
             values=dict(x.split("=",1) for x in config.read_text().splitlines())
             self.assertEqual(values["CONFIG_APP_PROJECT_VER"],'"v5.1.2"')
             self.assertEqual(values["CONFIG_APP_PROJECT_VER_FROM_CONFIG"],"y")
@@ -557,10 +562,12 @@ class V5ReleaseFoundationTest(unittest.TestCase):
             self.assertEqual(values["CONFIG_PK_FW_BUILD_NUMBER"],"17")
             for bad in ["0","01","4294967296","-1","no-build"]:
                 before=config.read_bytes()
-                result=subprocess.run([sys.executable,"-c",script,str(config),"v5.1.2",bad],capture_output=True)
+                result=subprocess.run([sys.executable,str(REPO_ROOT/"tools/firmware_release/prepare_esp32p4_release.py"),
+                                       "--patch-v5-sdkconfig",str(config),"v5.1.2",bad],capture_output=True)
                 self.assertNotEqual(result.returncode,0)
                 self.assertEqual(config.read_bytes(),before)
-            result=subprocess.run([sys.executable,"-c",script,str(config),"v4.0.0"],capture_output=True)
+            result=subprocess.run([sys.executable,str(REPO_ROOT/"tools/firmware_release/prepare_esp32p4_release.py"),
+                                   "--patch-v5-sdkconfig",str(config),"v4.0.0","17"],capture_output=True)
             self.assertNotEqual(result.returncode,0)
 
     def test_v5_rp_workflow_validates_explicit_same_ci_build(self):

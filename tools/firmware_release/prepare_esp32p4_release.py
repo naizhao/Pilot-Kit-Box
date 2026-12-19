@@ -537,6 +537,30 @@ def prepare_release(
     write_json(latest_dir / names["manifest"], manifest)
 
 
+def patch_v5_sdkconfig(sdkconfig_path: Path, version: str, build_num: str) -> None:
+    """Write explicit V5 version and build number into sdkconfig before idf.py build."""
+    if not re.fullmatch(r"[1-9][0-9]*", build_num) or int(build_num) > 0xFFFFFFFF:
+        raise ValueError(f"invalid V5 build number: {build_num}")
+    if not re.fullmatch(r"v?5\.\d+\.\d+", version):
+        raise ValueError(f"invalid V5 version: {version}")
+    prefixes = (
+        "CONFIG_PK_FW_BUILD_NUMBER=",
+        "CONFIG_APP_PROJECT_VER=",
+        "CONFIG_APP_PROJECT_VER_FROM_CONFIG=",
+        "# CONFIG_APP_PROJECT_VER_FROM_CONFIG ",
+    )
+    lines = [
+        line for line in sdkconfig_path.read_text("utf-8").splitlines()
+        if not line.startswith(prefixes)
+    ]
+    lines.extend([
+        "CONFIG_APP_PROJECT_VER_FROM_CONFIG=y",
+        f'CONFIG_APP_PROJECT_VER="{version}"',
+        f"CONFIG_PK_FW_BUILD_NUMBER={build_num}",
+    ])
+    sdkconfig_path.write_text("\n".join(lines) + "\n", "utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(
         description="Package Pilot Kit Box ESP32-P4 firmware release assets."
@@ -544,11 +568,12 @@ def main() -> int:
     parser.add_argument("--build-dir", type=Path)
     parser.add_argument("--rp-build-dir", type=Path)
     parser.add_argument("--stage-rp-only", action="store_true", help="Validate and stage a V5 RP bin/UF2 pair; no publishing")
-    parser.add_argument("--dist-dir", type=Path, required=True)
+    parser.add_argument("--patch-v5-sdkconfig", nargs=3, metavar=("SDKCONFIG", "VERSION", "BUILD_NUM"),
+                        help="Patch V5 project version and build number in sdkconfig without shell single quotes")
+    parser.add_argument("--dist-dir", type=Path)
     parser.add_argument("--web-dir", type=Path, default=Path("web/flasher"))
     parser.add_argument(
         "--board-profile",
-        required=True,
         choices=list(BOARD_PROFILES),
         help="扩展板板型。必须显式给出：两版产物同名会互相覆盖，"
              "而且刷错板型只表现为姿态偏 90°，不会报错。",
@@ -562,6 +587,13 @@ def main() -> int:
         help="Optional esptool command prefix, for example: 'python -m esptool'.",
     )
     args = parser.parse_args()
+
+    if args.patch_v5_sdkconfig:
+        sdk_path, ver, bnum = args.patch_v5_sdkconfig
+        patch_v5_sdkconfig(Path(sdk_path), ver, bnum)
+        return 0
+    if not args.dist_dir or not args.board_profile:
+        parser.error("--dist-dir and --board-profile are required")
 
     if args.stage_rp_only:
         if args.board_profile != "v5" or not args.rp_build_dir or not args.version:

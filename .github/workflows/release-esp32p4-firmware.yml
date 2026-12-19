@@ -111,8 +111,11 @@ jobs:
                 -DSDKCONFIG="build_${profile}/sdkconfig" \
                 set-target esp32p4
               if [ "$profile" = "v5" ]; then
-                # IDF's native sdkconfig version overrides -DPROJECT_VER.
-                python -c 'import pathlib,re,sys; p=pathlib.Path(sys.argv[1]); v=sys.argv[2]; b=sys.argv[3]; assert re.fullmatch(r"[1-9][0-9]*",b) and int(b)<=4294967295; assert re.fullmatch(r"v?5\.\d+\.\d+",v); lines=[x for x in p.read_text().splitlines() if not x.startswith(("CONFIG_PK_FW_BUILD_NUMBER=","CONFIG_APP_PROJECT_VER=","CONFIG_APP_PROJECT_VER_FROM_CONFIG=","# CONFIG_APP_PROJECT_VER_FROM_CONFIG "))]; p.write_text("\n".join(lines)+"\nCONFIG_APP_PROJECT_VER_FROM_CONFIG=y\nCONFIG_APP_PROJECT_VER=\""+v+"\"\nCONFIG_PK_FW_BUILD_NUMBER="+b+"\n")' "build_${profile}/sdkconfig" "$RELEASE_VERSION" "${{ github.run_number }}"
+                # IDF native sdkconfig version overrides -DPROJECT_VER.
+                # Keep zero single quotes inside esp-idf-ci-action command (wrapped in bash -c).
+                python ../tools/firmware_release/prepare_esp32p4_release.py \
+                  --patch-v5-sdkconfig "build_${profile}/sdkconfig" \
+                  "$RELEASE_VERSION" "${{ github.run_number }}"
               fi
               idf.py -B "build_${profile}" \
                 -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.${profile}" \
@@ -248,17 +251,23 @@ jobs:
               cp "${TMP_OTHER}/manifest-esp32p4-${OTHER}.json" "dist/site/firmware/esp32p4/${OTHER}/latest/"
             fi
             for f in "${TMP_OTHER}"/pilot-kit-box-esp32p4-${OTHER}-*-factory.bin; do
-              [ -f "$f" ] && cp "$f" "dist/site/firmware/esp32p4/${OTHER}/latest/"
+              if [ -f "$f" ]; then
+                cp "$f" "dist/site/firmware/esp32p4/${OTHER}/latest/"
+              fi
             done
             if [ "$OTHER" = "v5" ]; then
               mkdir -p dist/site/firmware/rp2040/v5/latest
               for f in "${TMP_OTHER}"/pilot-kit-box-rp2040-v5-*.uf2; do
-                [ -f "$f" ] && cp "$f" dist/site/firmware/rp2040/v5/latest/adsb1090.uf2
+                if [ -f "$f" ]; then
+                  cp "$f" dist/site/firmware/rp2040/v5/latest/adsb1090.uf2
+                fi
               done
             elif [ "$OTHER" = "v4" ]; then
               mkdir -p dist/site/firmware/rp2040/latest
               for f in "${TMP_OTHER}"/pilot-kit-box-rp2040-*.uf2; do
-                [ -f "$f" ] && cp "$f" dist/site/firmware/rp2040/latest/adsb1090.uf2
+                if [ -f "$f" ]; then
+                  cp "$f" dist/site/firmware/rp2040/latest/adsb1090.uf2
+                fi
               done
             fi
           done
