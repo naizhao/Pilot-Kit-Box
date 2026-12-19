@@ -1,0 +1,245 @@
+# Pilot Kit Box (ESP32-P4) default sdkconfig.
+# Generated to capture only the non-default settings the project requires.
+# Run `idf.py menuconfig` to override; this file seeds a fresh sdkconfig.
+
+# --- Target -----------------------------------------------------------------
+CONFIG_IDF_TARGET="esp32p4"
+
+# --- Pilot Kit Box features -------------------------------------------------
+# BLE 默认开。C6 需要一次性烧 esp_hosted slave 固件（见
+# docs/hardware/c6_slave_firmware-zh_CN.md），CI 或还没烧的板子可以设 n。
+#
+# 注意：main.c 里 ble_gatt_init() 必须排在 pk_display_init() **之前**，否则
+# DSI PHY 抢 LDO 会让 C6 起不来，表现为整机 26 秒一重启。详见那里的注释。
+CONFIG_PK_BLE_ENABLED=y
+
+# --- ESP32-P4 silicon revision ---------------------------------------------
+# 默认 v3.x（ECO5）。2026-09-30 产品裁定：供应链在往 v3.x 走，新到货的板子
+# 已经是 rev v3.2，默认跟着切过去；手上仍在服役的 v1.x 老板子改走变体
+# `sdkconfig.defaults.p4rev1`（见那份文件里的用法）。
+#
+# 为什么必须二选一：IDF 的 Kconfig 原文写着
+#   "Support of ESP32-P4 rev. <3.0 and >=3.0 is mutually exclusive"
+# （components/esp_hw_support/port/esp32p4/Kconfig.hw_support:1）。
+# 两代硅片硬件差异巨大，一个二进制覆盖不了：按 v1.x 编出来的 bootloader
+# 只接受 rev [v1.0-1.99]，烧进 v3.2 会被 esptool 当场拒绝——
+#   'bootloader.bin' requires chip revision in range [v1.0 - v1.99]
+#   (this chip is revision v3.2)
+# 反过来同理。所以这是一道显式的岔路，不存在"编一份两代通用"的选项。
+#
+# 显式写出默认值，好让"这一版是给哪代硅片编的"在文件里一眼可见，而不是
+# 隐含在 IDF 的默认值里；变体片段后加载，覆盖它即可切到 v1.x。
+# 选 v3.x 的附带收益（这些在 v1.x 上选项根本不可见）：CPU 360→400 MHz、
+# bootloader 90→100 MHz、CPU 掉电保持等电源管理特性、flash suspend。
+CONFIG_ESP32P4_REV_MIN_301=y
+
+# --- External PSRAM (32 MB stacked HEX, on-die with ESP32-P4NRW32) ----------
+# The ESP32-P4NRW32 chip on the Waveshare board ships with 32 MiB of
+# in-package HEX (16-line) PSRAM. ESP-IDF defaults to PSRAM disabled, so
+# without these knobs the firmware only has ~455 KiB of internal SRAM —
+# not enough to bring up ESP-Hosted's SDIO mempool, NimBLE, the LCD
+# framebuffer and the app's larger working sets (map tiles, fonts,
+# recording buffers) at the same time.
+#
+# We:
+#   - turn on PSRAM in HEX mode at 200 MHz (v1.x silicon doesn't allow
+#     250 MHz; the option is hidden by ESP32P4_SELECTS_REV_LESS_V3),
+#   - route plain malloc() into PSRAM for any allocation > 16 KiB so
+#     small DMA-sensitive buffers stay in internal RAM, and
+#   - reserve 64 KiB of internal RAM for the things that absolutely
+#     need it (USB/SDIO DMA descriptors, BLE controller scratch).
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_HEX=y
+CONFIG_SPIRAM_SPEED_200M=y
+CONFIG_SPIRAM_BOOT_INIT=y
+CONFIG_SPIRAM_USE_MALLOC=y
+CONFIG_SPIRAM_MALLOC_ALWAYSINTERNAL=16384
+CONFIG_SPIRAM_MALLOC_RESERVE_INTERNAL=131072
+CONFIG_SPIRAM_TRY_ALLOCATE_WIFI_LWIP=y
+# Allow EXT_RAM_BSS_ATTR-tagged statics (PFD/BLE scratch tables) to land
+# in PSRAM. Without this, those ~10 KiB of large static arrays sit in
+# internal RAM .bss and starve ESP-Hosted's early-boot mempools + the
+# FreeRTOS timer task stack alloc.
+CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY=y
+
+# --- FreeRTOS ---------------------------------------------------------------
+# 1 Hz HEALTH / 100 Hz IMU 等周期任务需要毫秒级节拍（RTL-SDR 时代的 2 MSPS
+# 突发注释已随 USB 路径退役；USB Host 三条 Kconfig 一并移除——app 代码与
+# managed_components 均无 usb_host 消费者）。
+CONFIG_FREERTOS_HZ=1000
+
+# --- Logging ----------------------------------------------------------------
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
+
+# --- Memory -----------------------------------------------------------------
+# Keep the main task stack modest and give the heap room to breathe
+# (UI/链路/记录各任务的栈都在自己的 xTaskCreate 里给)。
+# ESP32-P4 / ESP-IDF #19020：小于 8 KiB 的 main task 栈可能被分配到
+# 0x30100000 的 SPM heap；首次 NVS/partition 操作关 Cache 时，当前 IDF
+# 的栈安全检查不识别 SPM，会立即断言重启。8192 无法装入扣除链接段后的
+# SPM 剩余池，强制回到普通内部 DRAM。上游正式修复落地前保留此规避。
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
+
+# --- Compiler ---------------------------------------------------------------
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_COMPILER_WARN_WRITE_STRINGS=y
+
+# --- Bluetooth (NimBLE host over ESP-Hosted VHCI) ---------------------------
+# ESP32-P4 has no native BT controller; the controller lives on the on-board
+# ESP32-C6 and is exposed to the P4 over SDIO via ESP-Hosted. From NimBLE's
+# point of view this is a VHCI controller with no UART or SPI knobs to set.
+CONFIG_BT_ENABLED=y
+CONFIG_BT_CONTROLLER_DISABLED=y
+CONFIG_BT_NIMBLE_ENABLED=y
+CONFIG_BT_NIMBLE_ROLE_PERIPHERAL=y
+# We act as GATT *server* for our app-facing characteristics, but also as
+# GATT *client* toward iOS's Current Time Service after each connect.
+# NimBLE compiles in ble_gattc_* only when ROLE_CENTRAL is enabled; the
+# role flag is just a code-gate, we never actively scan or initiate
+# connections.
+CONFIG_BT_NIMBLE_ROLE_CENTRAL=y
+CONFIG_BT_NIMBLE_ROLE_OBSERVER=n
+CONFIG_BT_NIMBLE_ROLE_BROADCASTER=n
+# Bump MTU so a single GDL90 Traffic Report (≤62 B) fits in one ATT PDU.
+CONFIG_BT_NIMBLE_ATT_PREFERRED_MTU=256
+# AIRBAND Control can silence a physical speaker, so its encrypted GATT write
+# permission is backed by a bond that survives P4 reboots.  The runtime still
+# uses NimBLE's round-robin store policy and the configured three-bond limit.
+CONFIG_BT_NIMBLE_NVS_PERSIST=y
+# Default NimBLE transport for a "controller disabled" host is the H4 UART
+# bound to a couple of fixed GPIOs (4/5 at 921600). We don't have a real
+# UART HCI — the BT controller lives on the C6 and the HCI rides over
+# ESP-Hosted's SDIO VHCI shim instead. Turn UART off so NimBLE picks up
+# the hosted VHCI transport that esp_hosted's BT support installs.
+CONFIG_BT_NIMBLE_TRANSPORT_UART=n
+
+# --- ESP-Hosted (P4 ↔ C6 transport for BT/Wi-Fi remote) ---------------------
+# Waveshare ESP32-P4-WIFI6 wires C6 via SDIO slot 1 on these GPIOs:
+#   CLK=18 CMD=19 D0=14 D1=15 D2=16 D3=17 RESET=54
+# None of the upstream P4 dev-board presets match, so we run with NONE and
+# set the pins explicitly. Wi-Fi remote stays off — Phase 3b is BLE only.
+CONFIG_ESP_HOSTED_ENABLED=y
+CONFIG_ESP_HOSTED_CP_TARGET_ESP32C6=y
+CONFIG_ESP_HOSTED_P4_DEV_BOARD_NONE=y
+CONFIG_ESP_HOSTED_SDIO_HOST_INTERFACE=y
+CONFIG_ESP_HOSTED_SDIO_SLOT_1=y
+CONFIG_ESP_HOSTED_SDIO_4_BIT_BUS=y
+CONFIG_ESP_HOSTED_SDIO_PIN_CLK=18
+CONFIG_ESP_HOSTED_SDIO_PIN_CMD=19
+CONFIG_ESP_HOSTED_SDIO_PIN_D0=14
+CONFIG_ESP_HOSTED_SDIO_PIN_D1=15
+CONFIG_ESP_HOSTED_SDIO_PIN_D2=16
+CONFIG_ESP_HOSTED_SDIO_PIN_D3=17
+CONFIG_ESP_HOSTED_SDIO_GPIO_RESET_SLAVE=54
+# Rev1.2 connects P4 GPIO54 directly to C6 EN through R34 (0 ohm);
+# there is no inverter or level shifter. Hardware testing nevertheless
+# confirms that this ESP-Hosted option must remain ACTIVE_HIGH for this
+# project. Treat it as verified driver-option semantics, not as evidence
+# of board-level inversion. ACTIVE_LOW causes 0x107 CMD5 failures.
+CONFIG_ESP_HOSTED_SDIO_RESET_ACTIVE_HIGH=y
+CONFIG_ESP_HOSTED_ENABLE_BT_NIMBLE=y
+
+# Shrink ESP-Hosted's per-bus packet pools. Defaults are 20×1536 B per
+# direction, which becomes ~47 KiB of DMA-capable internal RAM per
+# pool — and on the v1.x P4 with the early-boot heap fragmentation
+# pattern we get, the second pool fails to find a 64-byte-aligned
+# contiguous block. 8 deep queues are still plenty for BLE-only
+# traffic (we don't use Wi-Fi remote), and the pool footprint drops
+# to ~29 KiB which fits comfortably.
+CONFIG_ESP_HOSTED_SDIO_TX_Q_SIZE=8
+CONFIG_ESP_HOSTED_SDIO_RX_Q_SIZE=8
+
+# --- Flash & Partitions -----------------------------------------------------
+# Waveshare ESP32-P4-WIFI6 ships 32 MB on-board Nor flash.
+# 2026-12-02 产品裁定：默认目标硬件为 V5（使用 partitions.v5.csv、OTA 回滚、
+# WDT panic 与 v5 版本标识）。旧版 V3/V4 通过各自 sdkconfig.defaults.v3/v4
+# 显式覆盖回 legacy partitions.csv 与旧设置。
+# 注意：本文件故意不写板型选择宏，板型默认由 Kconfig.projbuild
+# 钉死为 PK_BOARD_PROFILE_V5，以便 sdkconfig.defaults.v3/v4 能够干净覆盖。
+CONFIG_ESPTOOLPY_FLASHSIZE_32MB=y
+CONFIG_ESPTOOLPY_FLASHSIZE="32MB"
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.v5.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.v5.csv"
+CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
+CONFIG_APP_PROJECT_VER="v5.1.0"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_ESP_TASK_WDT_PANIC=y
+
+# --- FATFS fast seek（microSD 随机读）---------------------------------------
+# f_lseek 默认要顺着 FAT 簇链一路爬到目标偏移，耗时与「偏移 / 簇大小」成正比
+# ——文件越大越慢。地图瓦片是 1.46 GB 的 pmtiles 里随机取 64 KB，正好是这条
+# 路径的最坏情况。fastseek 在 open() 时一次性建好 CLMT（簇位置表），之后
+# lseek 变成常数时间查表。
+#
+# 实测（本盒子真机 2026-08，同一张卡同一批文件，开/关各跑两轮取一致值）：
+#   裸 fseeko+fread，定种子随机偏移 ×64：
+#     /sdcard/maps/pk_map_cn.pmtiles 1.46 GB  64 KB 读  184.1 → 18.3 ms（10×）
+#     /sdcard/aero/pk_aero.bin      11.45 MB   4 KB 读   10.4 →  6.4 ms
+#   真实瓦片加载路径（pk_tile_loader 的 16 张 z9 瓦片，find/read 分段均值）：
+#     find  87.4 → 1.6 ms      read  91.6 → 3.8 ms
+#     单张 total 286.4 → 102.4 ms，16 张墙钟 2162 → 770 ms
+#   （剩下那 ~100 ms 是 PNG 解码，与本开关无关。）
+#
+# BUFFER_SIZE 单位是 32-bit 字。CLMT 的格式是
+#   [0]=表容量，随后每个「连续簇片段」占 2 个字（长度, 起始簇），末尾 1 个 0，
+# 所以 N 个字能装下 (N-2)/2 个碎片；完全连续的文件只需要 4 个字。取 64 能容
+# 31 个碎片，对这几个「往空卡上一次性拷进去」的大文件绰绰有余，而不是照抄
+# 基准工程那个拍脑袋的 512。
+#
+# 内存：每个**只读**打开的文件占 64 × 4 = 256 B（写模式不建表，
+# record_sink_file.c 的录制写入路径完全不受影响）。pk_sdcard.c 挂载参数
+# max_files = 8，最坏 8 × 256 = 2 KiB。且 CONFIG_FATFS_ALLOC_PREFER_EXTRAM=y
+# （SPIRAM_USE_MALLOC 打开时默认就是 y），CLMT 优先落 PSRAM，不吃那 66 KB 的
+# 早期内部堆预算（check_early_heap.py 的门槛）。
+#
+# 注意：V5 默认取 8192 DWORD（32 KiB/fd，>16 KiB ALWAYSINTERNAL 走 PSRAM），
+# 可覆盖最高 4095 个碎片，确保满卡 1-2 GB .mbtiles 在 z12/z14 偏移下维持 O(1)
+# Fast Seek；V3/V4 片段显式覆回 64。
+CONFIG_FATFS_USE_FASTSEEK=y
+CONFIG_FATFS_FAST_SEEK_BUFFER_SIZE=8192
+
+# --- LittleFS storage / TWDT timeout ----------------------------------------
+# The 16 MiB `storage` partition takes ~5 s to mount because LittleFS has no
+# on-disk index and must scan every block's metadata at boot. That scan runs
+# inside SPI flash critical sections that disable cache + suspend the other
+# CPU, so IDLE0 physically cannot run — let alone reset its TWDT entry —
+# until mount finishes. That is an ESP32 dual-core architectural fact, not
+# a bug; the only knob we have is the TWDT deadline. Raise it from the 5 s
+# default to 15 s so mount has ~3× headroom while we still catch genuine
+# runaway tasks. (We deliberately do NOT enable CONFIG_LITTLEFS_WDT_RESET:
+# its esp_task_wdt_reset() calls only affect the caller's own TWDT entry,
+# do nothing for IDLE0, and would just spam "task not found" warnings on
+# every fwrite() from the unsubscribed rec_file writer task.)
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=15
+
+# ── UI v2：零 LVGL 直接帧缓冲渲染 ─────────────────────────────────
+# 直接写入 pk_display_framebuffer() 并通过 PPA 硬件旋转送显，回收
+# 64 KiB 内部 HP-DRAM (work_mem_int) 与 768 KiB PSRAM canvas 缓冲。
+
+# ── esp_hosted：BT feature gate ───────────────────────────────────
+#
+# 新版 esp_hosted 把蓝牙拆成了可选 feature（default n）；旧版没有这一层，
+# BT 是默认可用的。升级后不显式打开，ble_gatt.c 里的
+# esp_hosted_bt_controller_init/enable 两个兼容宏就不会被定义，编译直接报
+# implicit declaration。
+#
+# 本项目的 BLE GDL90 输出依赖它，必开。
+
+# ── 显示中断 IRAM-safe（DW-GDMA / MIPI-DSI）────────────────────────
+#
+# 开启 DW_GDMA_ISR_IRAM_SAFE / LCD_DSI_ISR_CACHE_SAFE，使 DPI DMA 中断
+# 带 ESP_INTR_FLAG_IRAM 注册；内部 Flash 写擦（/storage LittleFS sink）
+# 屏蔽非 IRAM 中断并关 cache 时，每帧续链的 DPI DMA 完成中断不受延迟。
+#
+# 键名核对（IDF 6.0.1）：esp_driver_dma/Kconfig:72 定义 DW_GDMA_ISR_IRAM_SAFE；
+# esp_lcd/Kconfig:32 定义 LCD_DSI_ISR_CACHE_SAFE（它本身 select 了
+# LCD_DSI_ISR_HANDLER_IN_IRAM 与 DW_GDMA_ISR_IRAM_SAFE，这里两行都显式
+# 写出）。注意 CACHE_SAFE 的可见性条件是 !SPI_FLASH_AUTO_SUSPEND——本项目
+# 未开 auto suspend（sdkconfig:4177），赋值有效。
+#
+# 代价：增加 IRAM 占用；若 rev3 构建链接溢出，构建侧回退这两行即可
+# （尽力项，不阻塞其余修复）。
+CONFIG_DW_GDMA_ISR_IRAM_SAFE=y
+CONFIG_LCD_DSI_ISR_CACHE_SAFE=y

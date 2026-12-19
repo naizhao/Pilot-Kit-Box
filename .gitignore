@@ -33,7 +33,8 @@ firmware/network_adapter_esp32c6.bin
 firmware/sdkconfig
 # sdkconfig 的各种衍生副本一并忽略。
 firmware/sdkconfig.*
-# 板型 profile 默认值是构建输入，必须进版本库
+# 基础与各板型 profile 默认值是构建输入，必须进版本库
+!firmware/sdkconfig.defaults
 !firmware/sdkconfig.defaults.v3
 !firmware/sdkconfig.defaults.v4
 !firmware/sdkconfig.defaults.v5
@@ -44,6 +45,7 @@ firmware/dependencies.lock
 
 # RP2040（pico-sdk）构建产物
 firmware/rp2040/build/
+firmware/rp2040/build_*/
 **/.cache/
 .DS_Store
 
