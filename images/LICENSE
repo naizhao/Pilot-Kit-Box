@@ -1,0 +1,27 @@
+# 授权 / License
+
+本目录下的示意图、系统架构图、产品渲染图与照片采用：
+
+**知识共享 署名—非商业性使用—相同方式共享 4.0 国际许可协议**
+(Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International)
+
+- 许可摘要：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+- 完整法律条款：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>
+- SPDX 标识：`CC-BY-NC-SA-4.0`
+
+Copyright (C) 2026 吴洪声 / Pilot Kit
+
+## 例外
+
+- 用户投稿的照片由其拍摄者保留版权，使用前需单独获得授权；
+- 第三方商标、产品外观与截图归各自权利人所有；
+- `hardware/`、`3d-case/` 下的渲染图按各自目录的许可处理。
+
+完整的分范围授权说明见仓库根目录 [`LICENSING.md`](../LICENSING.md)。
+
+---
+
+This directory is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License.
+To view a copy of this license, visit
+<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>.

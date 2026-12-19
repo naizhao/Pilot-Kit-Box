@@ -1,0 +1,26 @@
+# Pilot Kit Box (ESP32-P4-WIFI6, 32 MB Nor Flash) partition layout.
+#
+#   nvs        24 KiB   Wi-Fi/BLE provisioning + app config (Phase 3 onward)
+#   phy_init    4 KiB   RF calibration (kept for ESP-Hosted slave on C6)
+#   factory    12 MiB   main firmware — 内嵌 ICAO24 → 机型/注册号数据库
+#                       (aircraft_db.bin ≈ 8 MB) 加上 app 本体。
+#                       2026-07 从 10 MiB 提到 12 MiB：接入 LVGL 后 app 从
+#                       ~1 MB 涨到 ~2.1 MB，10 MiB 只剩 1% 余量，而触摸驱动
+#                       与各页面还没开始迁。flash 共 32 MiB，扩容后总用量
+#                       22.5 MiB，仍余 9.5 MiB。
+#   storage    10 MiB   LittleFS for on-board ADS-B ts-format dumps
+#                       (shrunk from 16 MiB; practical retention is
+#                       constrained below the 12-file count ceiling)
+#
+# Total used: ~22.5 MiB of 32 MiB; remaining ~9.5 MiB reserved for future
+# OTA pair / aircraft-DB updates.
+#
+# WARNING: changing factory partition size shifts the storage partition's
+# offset, which makes any existing storage data unreadable on first boot
+# after re-flashing. LittleFS will auto-reformat on mount.
+#
+# Name,     Type, SubType,  Offset,    Size,    Flags
+nvs,        data, nvs,      0x9000,    0x6000,
+phy_init,   data, phy,      0xf000,    0x1000,
+factory,    app,  factory,  0x10000,   0xc00000,
+storage,    data, spiffs,   ,          0xa00000,

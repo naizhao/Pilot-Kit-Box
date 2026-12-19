@@ -1,0 +1,3 @@
+# 已发布硬件的板修订。V5 的设计文件不公开，本仓库只发布 Gerber、BOM 和贴片坐标。
+# 固件发布前用 tools/firmware_release/board_generation.py 核对版本 major 与这里的板代。
+V5.3

@@ -1,0 +1,18 @@
+{
+  "builds": [
+    {
+      "chipFamily": "ESP32-P4",
+      "improv": false,
+      "parts": [
+        {
+          "offset": 0,
+          "path": "pilot-kit-box-esp32p4-v3-v0.9.0-factory.bin"
+        }
+      ]
+    }
+  ],
+  "name": "Pilot Kit Box ESP32-P4 v3 board (expansion-board-v3)",
+  "new_install_improv_wait_time": 0,
+  "new_install_prompt_erase": true,
+  "version": "v0.9.0"
+}

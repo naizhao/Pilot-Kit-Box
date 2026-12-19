@@ -1,0 +1,10 @@
+# V5.3+ only. Storage stays at the legacy location; no migration/format.
+# First factory-to-OTA initialization requires a deliberate partition rewrite.
+# Daily SD updates contain an app image only and target the inactive OTA slot.
+# Name, Type, SubType, Offset, Size, Flags
+nvs,      data, nvs,    0x9000,   0x6000,
+phy_init, data, phy,    0xF000,   0x1000,
+otadata,  data, ota,    0x10000,  0x2000,
+ota_0,    app,  ota_0,  0x20000,  0x5F0000,
+ota_1,    app,  ota_1,  0x610000, 0x5F0000,
+storage,  data, spiffs, 0xC10000, 0xA00000,

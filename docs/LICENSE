@@ -1,0 +1,27 @@
+# 授权 / License
+
+本目录下的文档、图表与预览图采用：
+
+**知识共享 署名—非商业性使用—相同方式共享 4.0 国际许可协议**
+(Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International)
+
+- 许可摘要：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+- 完整法律条款：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>
+- SPDX 标识：`CC-BY-NC-SA-4.0`
+
+Copyright (C) 2026 吴洪声 / Pilot Kit
+
+## 例外
+
+- `firmware/PROTOCOL_*.md` 不在本目录下，随固件按 `AGPL-3.0-only` 授权；
+- `docs/internal/` 不公开，不在本许可范围内；
+- 第三方商标、图片与引用材料归各自权利人所有。
+
+完整的分范围授权说明见仓库根目录 [`LICENSING.md`](../LICENSING.md)。
+
+---
+
+This directory is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License.
+To view a copy of this license, visit
+<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>.

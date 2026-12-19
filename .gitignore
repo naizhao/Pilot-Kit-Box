@@ -1,0 +1,175 @@
+docs/internal/*
+docs/kickstarter/
+
+# 本地工作资料，不随仓库分发。
+hardware/expansion-board-v4/internal/
+
+hardware/expansion-board-v5/internal/
+
+hardware/expansion-board-v3/internal/
+
+# 每个开发者自己的计划和草稿目录。
+docs/superpowers/
+.superpowers/
+
+# ── 本地密钥 ──────────────────────────────────────────────────────────
+# 真实密钥只放在 .env 里，不要提交。
+# 这个仓库是公开的，这几行任何时候都不要放开。
+.env
+.env.local
+.env.*.local
+
+# Per-machine ESP-IDF Manager (eim) install path; each developer's tree
+# differs and bringing this into git churns on every machine switch.
+eim_config.toml
+
+# 本地参考库，不进版本控制。
+firmware/components/xtrsdr/
+
+# ESP-IDF build artifacts
+firmware/build/
+firmware/build_*/
+firmware/network_adapter_esp32c6.bin
+firmware/sdkconfig
+# sdkconfig 的各种衍生副本一并忽略。
+firmware/sdkconfig.*
+# 板型 profile 默认值是构建输入，必须进版本库
+!firmware/sdkconfig.defaults.v3
+!firmware/sdkconfig.defaults.v4
+!firmware/sdkconfig.defaults.v5
+# 旧版 P4（硅片代际 <3.0）的变体同理，必须显式豁免。
+!firmware/sdkconfig.defaults.p4rev1
+firmware/managed_components/
+firmware/dependencies.lock
+
+# RP2040（pico-sdk）构建产物
+firmware/rp2040/build/
+**/.cache/
+.DS_Store
+
+IMPLEMENTATION_PLAN.md
+__pycache__
+
+# 本地临时工作区（串口日志、试编译的构建树等），产物里常带本机路径。
+/tmp/
+
+# ── 数据文件工作区（datafiles/）─────────────────────────────────────
+# 盒子要用的离线数据：机型库/航空数据 .bin（各 8~17 MB）、离线底图 .pmtiles
+# （单包最大 1.4 GB，四个包合计 3.4 GB）。全部是脚本可再生的产物，体积也远
+# 超任何仓库该扛的量级，只忽略内容物、保留目录结构与说明。
+# 每个文件从哪来、怎么重新生成、拷到 SD 卡的什么位置，见 datafiles/README.md。
+/datafiles/**/*.bin
+/datafiles/**/*.pmtiles
+
+# Object and compiler intermediate files
+*.o
+*.obj
+*.d
+*.a
+
+# EasyEDA raw-export backups (kept locally, not tracked)
+*.ori
+
+# 设计草稿和交互原型，只作本地参考。
+/traffic_radar_interactive.html
+/traffic_radar_mockup.png
+/pfd_mockup_v6.png
+
+# Playwright MCP 会话产物（浏览器快照/日志），非项目资产
+.playwright-mcp/
+.playwright-cli/
+.codex-tmp/
+
+# 本地一次性产物和工具缓存
+/kicad/
+/outputs/
+/jlc_prices.json
+/expansion-board-v3-drc.rpt
+/gerber-top.png
+
+# 硬件工程的中间产物（DSN/SES、布线中间盘、导出的 SVG/HTML 等）。
+hardware/*/build/
+
+# PC 模拟器构建产物
+# 用 build*/ 通配：按分辨率会开多个构建目录。
+# 只写死 build/ 会把新开的那个漏进版本库。
+sim/build*/
+sim/*.bmp
+sim/frame_*.bmp
+
+# KiCad 10 自带 Local History（嵌套 git 仓库，会挡住父仓库提交）
+hardware/**/.history/
+# KiCad 备份与缓存
+hardware/**/*-backups/
+hardware/**/fp-info-cache
+# v3 的 fab/ 是本地工作目录；封版交付包放 release/ 并进版本库。
+hardware/expansion-board-v3/fab/
+
+# ── 临时截图 / 抓取产物 ────────────────────────────────────────────
+# 临时截图里常带账号、二维码、订单号，不要提交。
+*-login.png
+taobao-*.png
+
+# ── 航空数据库密钥 ────────────────────────────────────────────────────
+# 由 firmware/scripts/gen_aero_key.py 构建时生成，含 AES-128 密钥，绝不能提交。
+firmware/main/pk_aero_key.h
+
+# Excel/LibreOffice 临时锁文件
+.~*.xlsx
+.~lock.*
+
+# freerouting 中间文件
+hardware/*/kicad/freerouting.dsn
+hardware/*/kicad/temp-freerouting.dsn
+
+# ── 本地工具工作区 / 散件 ──
+.codex-tmp/
+.playwright-cli/
+/kicad/
+/outputs/
+/jlc_prices.json
+/expansion-board-v3-drc.rpt
+/gerber-top.png
+
+# KiCad 会话锁
+*.kicad_pro.lck
+
+# ── 器件手册库（厂商 PDF 和导出数据不进仓库）────
+# 厂商 PDF 本体不进公开仓库：第三方版权 + 体积（20 多份就几十 MB）。
+hardware/datasheets/*.pdf
+hardware/datasheets/*.PDF
+hardware/datasheets/*.txt
+hardware/datasheets/*-pages/
+hardware/datasheets/*.json
+
+# 本地工具残留，不跟踪。
+hardware/expansion-board-v4/tools/
+hardware/datasheets/BGA2817-pages/
+hardware/datasheets/*.jpg
+hardware/datasheets/*.png
+
+# 仓库根的 build/：救援副本、临时试验，不进版本库
+/build/
+
+# SDD worktrees (isolated implementation workspaces)
+.worktrees/
+firmware/cc1312r/build/
+firmware/build-v3/
+
+# 仓库根的一次性产物：JLC 库检查输出、商店截图（无人引用，不进版本库）
+/jlc_libcheck.json
+/official-store-*.png
+.pk_logs/
+/result.json
+
+# SD 排障工作区的日志不进版本库；目录里的 *.c 探针源文件和 *.defaults 是构建输入，保留。
+firmware/diagnostics/*
+!firmware/diagnostics/*.c
+!firmware/diagnostics/*.defaults
+
+CLAUDE.md
+AGENTS.md
+/web/assembly/
+
+# RP2040 V5 isolated build outputs
+firmware/rp2040/build_v5/

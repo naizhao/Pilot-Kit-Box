@@ -1,0 +1,19 @@
+# v3 板系扩展板的构建配置片段（该板系当前修订为 V3.9）。
+#
+# 2026-12-02 起默认板系已切换为 V5，构建/烧录 V3 必须显式传 override：
+#
+#     cd firmware
+#     ./build.sh v3 build
+#     ./build.sh --board=v3 -p <port> flash
+#     PK_BOARD_OVERRIDE=v3 ./build.sh build
+#
+# 基础的 sdkconfig.defaults 故意不写板系，否则这里覆盖不掉它。
+# 同时显式覆盖回 legacy V3 分区表、版本来源、回滚/WDT 与 FatFs Fast Seek 缓冲，
+# 确保 V3 维护版与历史基线完全一致。
+CONFIG_PK_BOARD_PROFILE_V3=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.csv"
+# CONFIG_APP_PROJECT_VER_FROM_CONFIG is not set
+# CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE is not set
+# CONFIG_ESP_TASK_WDT_PANIC is not set
+CONFIG_FATFS_FAST_SEEK_BUFFER_SIZE=64

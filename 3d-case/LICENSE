@@ -1,0 +1,54 @@
+# 授权 / License
+
+本目录下的所有 3D 结构文件——OpenSCAD 源码、STL、OBJ、3MF、导出与测试
+脚本、结构渲染图——均采用：
+
+**知识共享 署名—非商业性使用—相同方式共享 4.0 国际许可协议**
+(Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International)
+
+- 许可摘要：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+- 完整法律条款：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>
+- SPDX 标识：`CC-BY-NC-SA-4.0`
+
+Copyright (C) 2026 吴洪声 / Pilot Kit
+<https://github.com/naizhao/Pilot-Kit-Box>
+
+## 你可以
+
+- 3D 打印外壳与配件，用于个人或非商业用途；
+- 修改模型、调整尺寸、重新导出打印文件；
+- 在非商业前提下复制、分发、改编本设计。
+
+“非商业”按 CC 的定义：**不以商业优势或金钱报酬为主要目的**。个人学习、
+研究、爱好和家庭使用属于非商业；学校、机构或公司的使用是否属于非商业，
+取决于它是否以商业优势或金钱报酬为主要目的。本许可不为任何机构类型提供
+自动豁免。
+
+## 你必须
+
+- **署名**：标注原作者“吴洪声 / Pilot Kit”，附本项目链接与本许可链接；
+- **相同方式共享**：分发修改版时使用 CC BY-NC-SA 4.0；
+- 说明是否修改过，并保留版权与免责声明。
+
+## 你不可以
+
+- 将本设计或修改版用于商业目的，包括销售打印成品、套件、代打服务，或作为
+  商品的一部分分发；
+- 附加额外法律条款或技术限制。
+
+## 不授予的权利
+
+- 商标：“Pilot Kit” 名称与 Logo 不在本许可范围内；
+- 专利：本许可不包含明示或默示的专利授权。
+
+## 免责声明
+
+本设计按“现状”提供，不附带任何担保。打印件未经过任何结构安全评估，
+使用者需自行验证尺寸、公差、材料强度与耐温性能，并对使用后果负责。
+
+---
+
+This directory is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License.
+To view a copy of this license, visit
+<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>.

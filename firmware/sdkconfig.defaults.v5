@@ -1,0 +1,22 @@
+# V5 family (V5.3): default and explicit profile with V5 HAT wiring.
+# 默认直接运行即可构建/烧录 V5：
+#   cd firmware && ./build.sh build
+#   cd firmware && ./build.sh flash
+# 显式对称写法（供 CI/脚本使用）：
+#   ./build.sh v5 build
+#   ./build.sh -B build_v5 \
+#     -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.v5" \
+#     -DSDKCONFIG=build_v5/sdkconfig build
+CONFIG_PK_BOARD_PROFILE_V5=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.v5.csv"
+CONFIG_PARTITION_TABLE_FILENAME="partitions.v5.csv"
+# ESP-IDF's native per-configuration version overrides the global V4 version.
+# Release builds must seed CONFIG_APP_PROJECT_VER, not only -DPROJECT_VER.
+CONFIG_APP_PROJECT_VER_FROM_CONFIG=y
+CONFIG_APP_PROJECT_VER="v5.1.0"
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+CONFIG_ESP_TASK_WDT_PANIC=y
+# Large 1-2 GB FAT32 .mbtiles packs can exceed 500+ fragments on a nearly full
+# SD card; 8192 DWORDs (32 KiB/fd, >16 KiB ALWAYSINTERNAL so allocated in PSRAM)
+# covers up to 4095 fragments so FatFs Fast Seek stays O(1) at z12/z14 offsets.
+CONFIG_FATFS_FAST_SEEK_BUFFER_SIZE=8192

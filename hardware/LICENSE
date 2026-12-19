@@ -1,0 +1,63 @@
+# 授权 / License
+
+本目录下的所有设计文件——KiCad 工程、Gerber、BOM、装配清单、测试与验证
+文档、渲染图——均采用：
+
+**知识共享 署名—非商业性使用—相同方式共享 4.0 国际许可协议**
+(Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International)
+
+- 许可摘要：<https://creativecommons.org/licenses/by-nc-sa/4.0/>
+- 完整法律条款：<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>
+- SPDX 标识：`CC-BY-NC-SA-4.0`
+
+Copyright (C) 2026 吴洪声 / Pilot Kit
+<https://github.com/naizhao/Pilot-Kit-Box>
+
+## 你可以
+
+- 自行打板、贴片、组装，用于个人或非商业用途；
+- 修改设计并重新打样；
+- 在非商业前提下复制、分发、改编本设计。
+
+“非商业”按 CC 的定义：**不以商业优势或金钱报酬为主要目的**。个人学习、
+研究、爱好和家庭使用属于非商业；学校、机构或公司的使用是否属于非商业，
+取决于它是否以商业优势或金钱报酬为主要目的。本许可不为任何机构类型提供
+自动豁免。
+
+## 你必须
+
+- **署名**：标注原作者“吴洪声 / Pilot Kit”，附本项目链接与本许可链接；
+- **相同方式共享**：分发修改版时使用 CC BY-NC-SA 4.0；
+- 说明是否修改过，并保留版权与免责声明。
+
+## 你不可以
+
+- 将本设计或修改版用于商业目的，包括销售成品板、套件、代工服务，或作为
+  商品的一部分分发；
+- 附加额外法律条款或技术限制。
+
+## 不授予的权利
+
+- 商标：“Pilot Kit” 名称与 Logo 不在本许可范围内；
+- 专利：本许可不包含明示或默示的专利授权；
+- 肖像权、隐私权及其他人格权。
+
+## 第三方内容
+
+本目录的 KiCad 工程内嵌了 KiCad 官方库的封装与符号，那些库使用
+CC BY-SA 4.0，并带有明确允许由此制造的产品不受限制使用的例外条款。
+字体与其他第三方内容的许可见仓库根目录的
+[`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)。
+
+## 免责声明
+
+本设计按“现状”提供，不附带任何明示或默示的担保，包括但不限于适销性、
+特定用途适用性和非侵权担保。本设计未经 FAA、EASA、CAAC 或任何其他机构的
+适航认证，不得用于主用或备用飞行仪表、导航源或防撞系统。
+
+---
+
+This directory is licensed under the Creative Commons
+Attribution-NonCommercial-ShareAlike 4.0 International License.
+To view a copy of this license, visit
+<https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode>.

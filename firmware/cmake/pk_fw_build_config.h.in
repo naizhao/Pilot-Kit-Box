@@ -1,0 +1,7 @@
+/* Generated from ESP-IDF's effective app version and explicit build input. */
+#pragma once
+#define PK_FW_BUILD_MAJOR @PK_FW_BUILD_MAJOR@u
+#define PK_FW_BUILD_MINOR @PK_FW_BUILD_MINOR@u
+#define PK_FW_BUILD_PATCH @PK_FW_BUILD_PATCH@u
+#define PK_FW_BUILD_NUMBER @PK_FW_BUILD_NUMBER@u
+#define PK_FW_IDENTITY_TEXT "PK_FW_IDENTITY_V1|p4|v5|@PK_FW_APP_SEMVER@|@PK_FW_BUILD_NUMBER@|5.0.0"
