@@ -52,6 +52,21 @@ jobs:
           # 可显式指定要重编的旧提交。
           ref: ${{ inputs.commit_id || github.ref }}
 
+      # espressif/idf v6.0.1 容器镜像解压超过 10 GB，ubuntu-latest 默认仅约
+      # 14 GB 可用空间，会直接触发 No space left on device。先清理与固件构建
+      # 无关的预装大包（.NET / Android SDK / GHC / CodeQL / Boost），释放 ~25 GB。
+      - name: Free disk space on runner
+        run: |
+          set -euo pipefail
+          df -h /
+          sudo rm -rf \
+            /usr/share/dotnet \
+            /usr/local/lib/android \
+            /opt/ghc \
+            /opt/hostedtoolcache/CodeQL \
+            /usr/local/share/boost
+          df -h /
+
       # 版本 major = 板代选择器：v4.x.y 只编 v4；v0.9.y 只编 v3（应急维护）。
       # 规则单点在 tools/firmware_release/board_generation.py，YAML 不复写。
       - name: Resolve board profile and verify pairing
