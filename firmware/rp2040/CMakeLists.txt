@@ -33,6 +33,22 @@ FetchContent_Declare(
 )
 FetchContent_MakeAvailable(pico_sdk)
 
+# pico-sdk 2.1.1's host pioasm omits <cstdint> in pio_types.h / output_format.h,
+# which fails to compile under GCC 15 (GitHub Actions ubuntu-latest / modern Linux).
+foreach(_pioasm_hdr IN ITEMS
+    "${pico_sdk_SOURCE_DIR}/tools/pioasm/pio_types.h"
+    "${pico_sdk_SOURCE_DIR}/tools/pioasm/output_format.h"
+)
+    if(EXISTS "${_pioasm_hdr}")
+        file(READ "${_pioasm_hdr}" _pioasm_src)
+        string(FIND "${_pioasm_src}" "#include <cstdint>" _has_cstdint)
+        if(_has_cstdint EQUAL -1)
+            string(REPLACE "#include <memory>" "#include <cstdint>\n#include <memory>" _pioasm_src "${_pioasm_src}")
+            file(WRITE "${_pioasm_hdr}" "${_pioasm_src}")
+        endif()
+    endif()
+endforeach()
+
 project(pkb_adsb1090_rp2040 C CXX ASM)
 set(CMAKE_C_STANDARD 11)
 
